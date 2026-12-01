@@ -6,23 +6,26 @@
 -- מזהה הגרסה, והאם מופיע מסך התחברות במקום האפליקציה.
 --
 -- להריץ דרך כלי ה-SQL של Supabase, אחרי שהפריסה הגיעה ל-READY.
--- להחליף את מזהה הגרסה בזה שהודפס בסוף `npm run sync`.
+-- להחליף את מזהה הגרסה ב-7 התווים הראשונים של ה-commit שנדחף ל-main.
 
-\set build '790d287'
+\set build 'd9276eb'
 
 with pages as (
   select * from (values
     ('/',                               'איזה רחוב'),
     ('/choose',                         'שם הרחוב'),
-    ('/map',                            'גודל העיגול לפי מספר הקולות'),
+    ('/map',                            'ציון גבוה שנשען על הרבה קולות'),
+    ('/map?view=streets',               'עיגול כהה הוא רחוב'),
     ('/streets',                        'סינון ומיון'),
-    ('/examples',                       'כל הקריטריונים'),
+    ('/examples',                       'רחובות מאשדוד'),
     ('/learn',                          'מה הופך רחוב לטוב, בארבעה חלקים'),
     ('/learn/criteria/section',         'חלוקת החתך'),
     ('/examples?typology=boulevard',    'שדרה'),
     ('/choose?street=189',              'באיזה רובע הקטע'),
     ('/learn/criteria/skeleton',        'תמונה'),
-    ('/learn/types/boulevard',          'שדרה')
+    ('/learn/types/boulevard',          'שדרה'),
+    ('/suggest',                        'רחוב שאינו ברשימה'),
+    ('/report',                         'דיווח לעירייה')
   ) as t(path, marker)
 )
 select p.path,

@@ -5,7 +5,14 @@
  *   data/quarters.geojson — גבולות הרובעים מה-GIS העירוני
  *   data/streets.geojson  — קווי הרחובות מה-GIS העירוני
  *
- * TODO — שתי השכבות עדיין אינן במאגר.
+ * גבולות הרובעים כבר קיימים, בנפרד: public/geo/ashdod-rovaim.geojson, שמצויר
+ * על ידי components/DistrictMap.tsx במסך המפה (תצוגת "לפי רובע").
+ *
+ * שכבת הרחובות הגיעה מהעירייה ב-03.11.2026 (rehevot.shp, 2,991 קטעים, ITM שהומר ל-WGS84):
+ * data/streets.geojson. השדות: code (סמל רחוב), name, quarter, hierarchy (מידרג), type (סוג).
+ * מידרג 9 הוא רצועות חניה ("חניות רוגוזין"), ולכן אינו מצויר כרחוב.
+ *
+ * TODO — שכבת הרובעים (quarters.geojson) עדיין אינה במאגר.
  * עד שיגיעו, המפה אינה מציירת גבולות כלל. הריבועים הסכמטיים שהיו כאן קודם
  * הוסרו: ריבוע שמצויר במקום שאינו המקום האמיתי של הרובע הוא מידע שגוי
  * שנראה כמו מידע נכון, וזה גרוע מלא להציג דבר.
@@ -58,6 +65,8 @@ export function loadStreetLines(): StreetLine[] {
     const code = String(feature.properties?.code ?? "").trim();
     const name = String(feature.properties?.name ?? "").trim();
     if (!code || !name) continue;
+    // רצועות חניה וחניונים ("חניות רוגוזין מזרח 1") נושאים את סמל הרחוב, אבל אינם הרחוב.
+    if (Number(feature.properties?.hierarchy) === 9) continue;
 
     const geometry = feature.geometry;
     if (geometry?.type === "LineString") {
@@ -66,6 +75,24 @@ export function loadStreetLines(): StreetLine[] {
       for (const part of geometry.coordinates) {
         lines.push({ code, name, line: part as [number, number][] });
       }
+    }
+  }
+  return lines;
+}
+
+/**
+ * שבילי האופניים מה-GIS העירוני (bike_road.shp, 05.11.2026, 139 קטעים):
+ * data/bike-paths.geojson. רשימה ריקה כשהשכבה אינה קיימת. לעולם אינה זורקת.
+ */
+export function loadBikePaths(): [number, number][][] {
+  const features = readCollection("bike-paths.geojson");
+  if (!features) return [];
+  const lines: [number, number][][] = [];
+  for (const feature of features) {
+    const g = feature.geometry;
+    if (g?.type === "LineString") lines.push(g.coordinates as [number, number][]);
+    else if (g?.type === "MultiLineString") {
+      for (const part of g.coordinates) lines.push(part as [number, number][]);
     }
   }
   return lines;

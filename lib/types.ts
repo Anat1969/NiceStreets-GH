@@ -38,6 +38,11 @@ export interface Street {
     heightToWidth?: number;
     canopyPct?: number;
     intersectionDistanceM?: number;
+    /**
+     * חתך שהצוות אישר ממסך הרחוב: רוחב מקיר לקיר שנמדד מ-OpenStreetMap, וקומות
+     * שהצוות ספר. נפרד מ-heightToWidth, שהוא ערך ה-GIS העירוני ואינו נדרס.
+     */
+    section?: StreetSectionRecord;
   } | null;
   verified: boolean;
   createdAt: string;
@@ -57,6 +62,15 @@ export interface StreetSidewalk {
   share: number | null;
   reason: string | null;
   source: string | null;
+}
+
+export interface StreetSectionRecord {
+  facadeWidthM: number;
+  floorsA: number;
+  floorsB: number;
+  /** גובה חלקי רוחב, כמו heightToWidth. */
+  heightToWidth: number;
+  measuredAt: string;
 }
 
 export type Scores = Record<QuestionKey, number>;
@@ -108,6 +122,35 @@ export function isPublicPhoto(photo: Pick<Photo, "status" | "source">): boolean 
   return photo.status === "approved" && photo.source !== "test";
 }
 
+/**
+ * שני המסלולים שבהם תמונה היא חובה.
+ *
+ * "issue" — דיווח לעירייה על משהו שקרה ברחוב: מדרכה שבורה, עץ שנכרת,
+ * מקום שאי אפשר לעבור בו. התמונה כאן היא הדיווח עצמו.
+ * "street_suggestion" — תושב מציע רחוב שאינו ברשימת הרחובות הרשמית.
+ * התמונה היא מה שמאפשר לצוות לזהות על איזה מקום מדובר.
+ *
+ * דיווח אינו קול, אינו נספר בציון ואינו מתפרסם. התמונה שלו היא ראיה
+ * לצוות, ולכן אינה עוברת בתור אישור התמונות הציבוריות.
+ */
+export type ReportKind = "issue" | "street_suggestion";
+
+export interface Report {
+  id: string;
+  kind: ReportKind;
+  /** לדיווח: הרחוב שהדיווח עליו. להצעה: null, הרחוב עוד אינו קיים. */
+  streetId: string | null;
+  /** להצעה: השם שהתושב כתב. לדיווח: שם הרחוב, כפי שהיה בזמן הדיווח. */
+  streetName: string;
+  /** להצעה: הרובע שהתושב בחר. */
+  quarterId: string | null;
+  body: string;
+  userId: string;
+  /** הצוות סימן שטופל. אין כאן "נדחה": דיווח שנקרא וטופל הוא דיווח שנגמר. */
+  handled: boolean;
+  createdAt: string;
+}
+
 export interface StreetStatus {
   streetId: string;
   status: StatusKey;
@@ -134,7 +177,10 @@ export interface StreetStats {
   photos: number;
   /** Uploaded but not yet moderated. */
   photosPending: number;
-  /** Newest approved photo, for the cards that show one. */
+  /**
+   * הפנים של הרחוב בכל המסכים: התמונה שצורפה לקול האחרון (מאושרת וציבורית),
+   * ובלעדיה התמונה המאושרת החדשה ביותר. הסדר נקבע ב-buildStreetStats.
+   */
   latestPhotoId: string | null;
   status: StreetStatus | null;
 }
@@ -150,8 +196,18 @@ export interface Totals {
   votes: number;
   /** כמה מתוך `votes` הם נתוני הדגמה. ראו StreetStats.demoVotes. */
   demoVotes: number;
+  /** רחובות שקיבלו לפחות קול אחד. */
   streets: number;
+  /**
+   * כל הרחובות שיש להם שורה במסד — גם כאלה שעדיין לא דורגו.
+   *
+   * זה המספר שהבדיקה האוטומטית עובדת עליו. בלעדיו "3 רחובות" במסך
+   * הבית ו-12 במסך הבדיקה נראים כמו סתירה, והם שני דברים שונים.
+   */
+  streetsKnown: number;
   photos: number;
+  /** כמה קולות שונים התמונות המאושרות הגיעו איתם. ראו buildTotals. */
+  photoVotes: number;
   photosPending: number;
   /** Votes whose street is missing from the street list; should always be 0. */
   orphanVotes: number;

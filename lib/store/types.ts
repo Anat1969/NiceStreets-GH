@@ -3,8 +3,11 @@ import type {
   PhotoSource,
   PhotoStatus,
   Quarter,
+  Report,
+  ReportKind,
   Street,
   StreetSidewalk,
+  StreetSectionRecord,
   StreetStatus,
   Vote,
   VoteInput,
@@ -41,6 +44,9 @@ export interface DataStore {
     center: [number, number],
     source: "osm" | "municipal" | "staff",
   ): Promise<void>;
+
+  /** שמירת החתך שהצוות אישר, בתוך `gis.section`. שאר שדות ה-GIS נשמרים כמו שהם. */
+  setStreetSection(streetId: string, section: StreetSectionRecord): Promise<Street>;
 
   /** Staff assignment of quarter and street type. */
   setStreetAssignment(input: {
@@ -83,6 +89,24 @@ export interface DataStore {
   }): Promise<Photo[]>;
   readPhoto(id: string): Promise<{ body: Buffer; contentType: string } | null>;
   setPhotoStatus(id: string, status: PhotoStatus): Promise<void>;
+
+  /**
+   * דיווח לעירייה או הצעת רחוב. התמונה היא חובה ונשמרת עם הדיווח עצמו,
+   * ולא בטבלת התמונות הציבוריות: היא ראיה לצוות ואינה מיועדת לפרסום,
+   * ולכן אינה עוברת בתור האישור ואינה מופיעה בשום מסך ציבורי.
+   */
+  createReport(input: {
+    kind: ReportKind;
+    streetId?: string | null;
+    streetName: string;
+    quarterId?: string | null;
+    body: string;
+    userId: string;
+    dataUrl: string;
+  }): Promise<Report>;
+  listReports(filter?: { kind?: ReportKind; handled?: boolean }): Promise<Report[]>;
+  readReportPhoto(id: string): Promise<{ body: Buffer; contentType: string } | null>;
+  setReportHandled(id: string, handled: boolean): Promise<void>;
 
   listStreetStatuses(): Promise<StreetStatus[]>;
   setStreetStatus(input: {
