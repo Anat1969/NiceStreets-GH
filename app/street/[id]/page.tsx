@@ -49,6 +49,8 @@ export default async function StreetPage({
     isStaff(),
   ]);
   if (!street) notFound();
+  // מדרכות בפועל מהמאגר המרכזי. כשל בקריאה לא מפיל את הדף.
+  const sidewalk = street.code ? await store.getSidewalk(street.code).catch(() => null) : null;
 
   const [stats] = buildStreetStats([street], votes, photos, statuses, quarters);
   const visiblePhotos = photos
@@ -299,6 +301,52 @@ export default async function StreetPage({
                   ספריית הדוגמאות
                 </Link>
               )}
+            </p>
+          </Card>
+        </Section>
+      ) : null}
+
+      {sidewalk ? (
+        <Section
+          title="מדרכות ברחוב, בפועל"
+          note="מסקר המדרכות של העירייה. הרוחב הוא של שני הצדדים יחד."
+        >
+          <Card>
+            {sidewalk.status === "not_surveyed" ? (
+              <>
+                <p className="text-[17px] font-semibold text-ink">לא נמדד</p>
+                <p className="mt-1 text-[14px] text-ink-soft">
+                  {sidewalk.reason ??
+                    "הסקר העירוני לא כלל את הרחוב הזה. בלי מדידה אין מה להשוות לרחובות שנמדדו."}
+                </p>
+              </>
+            ) : (
+              <>
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-3">
+                  <Datum
+                    label="רוחב מדרכות"
+                    value={sidewalk.widthM != null ? `${sidewalk.widthM} מ'` : "—"}
+                  />
+                  <Datum
+                    label="חלק מזכות הדרך"
+                    value={
+                      sidewalk.share != null
+                        ? `${Math.round(sidewalk.share * 100)}%${
+                            typology ? ` (ייחוס: ${typology.benchmarks.sidewalk})` : ""
+                          }`
+                        : "אין רוחב זכות דרך"
+                    }
+                  />
+                </dl>
+                {sidewalk.status === "partial" ? (
+                  <p className="mt-2 text-[13px] text-ink-soft">
+                    {sidewalk.reason ?? "הסקר כיסה רק חלק מהרחוב. הרוחב מחושב על הקטע שנסקר בלבד."}
+                  </p>
+                ) : null}
+              </>
+            )}
+            <p className="mt-2 border-t border-line pt-2 text-[13px] text-ink-faint">
+              מקור: {sidewalk.source ?? "סקר המדרכות העירוני, 08.2021"}. רוחב כולל, לא מעבר נקי.
             </p>
           </Card>
         </Section>
