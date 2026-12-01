@@ -6,6 +6,7 @@ import type {
   Report,
   ReportKind,
   Street,
+  StreetSidewalk,
   StreetSectionRecord,
   StreetStatus,
   Vote,
@@ -25,6 +26,8 @@ export interface DataStore {
   }): Promise<Quarter>;
   listStreets(): Promise<Street[]>;
   getStreet(id: string): Promise<Street | null>;
+  /** מדרכות בפועל לפי סמל רחוב, מהמאגר המרכזי. null כשאין נתון. */
+  getSidewalk(code: string): Promise<StreetSidewalk | null>;
   /**
    * Creates the row for a canonical street the first time it is voted on.
    * `quarterId` is passed only for a street that crosses quarters, where the

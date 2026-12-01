@@ -12,6 +12,7 @@ import type {
   Report,
   ReportKind,
   Street,
+  StreetSidewalk,
   StreetSectionRecord,
   StreetStatus,
   Vote,
@@ -142,6 +143,12 @@ export class LocalStore implements DataStore {
   async getStreet(streetId: string): Promise<Street | null> {
     const snapshot = await withLock(load);
     return snapshot.streets.find((s) => s.id === streetId) ?? null;
+  }
+
+  /** הפיתוח המקומי לא מחובר למאגר המרכזי, ולכן אין בו נתוני מדרכות. */
+  async getSidewalk(code: string): Promise<StreetSidewalk | null> {
+    void code;
+    return null;
   }
 
   async createStreet(input: {

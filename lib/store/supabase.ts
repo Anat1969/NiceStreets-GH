@@ -10,6 +10,7 @@ import type {
   Report,
   ReportKind,
   Street,
+  StreetSidewalk,
   StreetSectionRecord,
   StreetStatus,
   Vote,
@@ -171,6 +172,24 @@ export class SupabaseStore implements DataStore {
   async getStreet(streetId: string): Promise<Street | null> {
     const rows = await this.rows("streets", (q) => q.eq("id", streetId).limit(1));
     return rows[0] ? toStreet(rows[0]) : null;
+  }
+
+  async getSidewalk(code: string): Promise<StreetSidewalk | null> {
+    const n = Number(code);
+    if (!Number.isInteger(n)) return null;
+    const rows = await this.rows("gis_street_sidewalk", (q) => q.eq("code", n).limit(1));
+    const r = rows[0];
+    if (!r) return null;
+    const num = (v: unknown) => (v == null ? null : Number(v));
+    return {
+      status: r.status,
+      coverage: num(r.coverage),
+      widthM: num(r.width_m),
+      rowM: num(r.row_m),
+      share: num(r.share),
+      reason: r.reason ?? null,
+      source: r.source ?? null,
+    };
   }
 
   async createStreet(input: {

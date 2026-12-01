@@ -48,6 +48,22 @@ export interface Street {
   createdAt: string;
 }
 
+/**
+ * מדרכות מהסקר העירוני (08.2021), מהמאגר המרכזי של אשדוד (gis_street_sidewalk).
+ * הסקר כיסה רק חלק מהעיר. רחוב מחוצה לו מקבל status "not_surveyed" וסיבה במילים, לא אפס.
+ */
+export interface StreetSidewalk {
+  status: "measured" | "partial" | "not_surveyed";
+  coverage: number | null;
+  /** רוחב המדרכות של שני הצדדים יחד, במטרים. */
+  widthM: number | null;
+  rowM: number | null;
+  /** חלק המדרכה מזכות הדרך, 0 עד 1. */
+  share: number | null;
+  reason: string | null;
+  source: string | null;
+}
+
 export interface StreetSectionRecord {
   facadeWidthM: number;
   floorsA: number;

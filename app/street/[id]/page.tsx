@@ -15,6 +15,7 @@ import {
   ScoreBar,
   Section,
   StatusBadge,
+  Datum,
 } from "@/components/ui";
 import StatusEditor from "@/components/StatusEditor";
 import PhotoDecision, { PhotoStatusBadge } from "@/components/PhotoDecision";
@@ -64,6 +65,8 @@ export default async function StreetPage({
     isStaff(),
   ]);
   if (!street) notFound();
+  // מדרכות בפועל מהמאגר המרכזי. כשל בקריאה לא מפיל את הדף.
+  const sidewalk = street.code ? await store.getSidewalk(street.code).catch(() => null) : null;
 
   const streetAudit = await loadStreetAudit(street.id);
   const [stats] = buildStreetStats([street], votes, photos, statuses, quarters);
@@ -408,7 +411,7 @@ export default async function StreetPage({
                 [
                   ["רוחב זכות דרך", typology.benchmarks.rowWidth, "row_width", measuredWidth, parseMetersRange(typology.benchmarks.rowWidth), " מ'"],
                   ["יחס רוחב לגובה", typology.benchmarks.ratio, "proportions", measuredRatio, parseRatioRange(typology.benchmarks.ratio), ""],
-                  ["חלק המדרכה", typology.benchmarks.sidewalk, "row_split", null, null, ""],
+                  ["חלק המדרכה", typology.benchmarks.sidewalk, "row_split", sidewalk?.share != null ? Math.round(sidewalk.share * 100) : null, (() => { const r = parseMetersRange(typology.benchmarks.sidewalk); return r ? [r[0], 100] as [number, number] : null; })(), "%"], // ערך הייחוס הוא מינימום
                   ["בניינים ל-100 מ'", typology.benchmarks.buildings, "building_rhythm", null, null, ""],
                   ["חופת עצים", typology.benchmarks.canopy, "tree_canopy", street.gis?.canopyPct ?? null, parseMetersRange(typology.benchmarks.canopy), "%"],
                   ["מרחק בין צמתים", typology.benchmarks.intersections, "intersection_density", street.gis?.intersectionDistanceM ?? null, parseMetersRange(typology.benchmarks.intersections), " מ'"],
@@ -425,7 +428,9 @@ export default async function StreetPage({
                     </th>
                     <td className="num">{value}</td>
                     <td className="num">
-                      {measured === null ? (
+                      {measured === null && criterionKey === "row_split" && sidewalk?.status === "not_surveyed" ? (
+                        <a href="#sidewalk" className="text-ink-faint underline underline-offset-2">לא נמדד: מחוץ לסקר</a>
+                      ) : measured === null ? (
                         <span className="text-ink-faint">טרם נמדד</span>
                       ) : (
                         <span className="score-hand text-[19px]">
@@ -461,6 +466,54 @@ export default async function StreetPage({
             )}
           </p>
         </Section>
+      ) : null}
+
+      {sidewalk ? (
+        <div id="sidewalk" className="scroll-mt-20">
+        <Section
+          title="מדרכות ברחוב, בפועל"
+          note="מסקר המדרכות של העירייה. הרוחב הוא של שני הצדדים יחד."
+        >
+          <Card>
+            {sidewalk.status === "not_surveyed" ? (
+              <>
+                <p className="text-[17px] font-semibold text-ink">לא נמדד</p>
+                <p className="mt-1 text-[14px] text-ink-soft">
+                  {sidewalk.reason ??
+                    "הסקר העירוני לא כלל את הרחוב הזה. בלי מדידה אין מה להשוות לרחובות שנמדדו."}
+                </p>
+              </>
+            ) : (
+              <>
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-3">
+                  <Datum
+                    label="רוחב מדרכות"
+                    value={sidewalk.widthM != null ? `${sidewalk.widthM} מ'` : "—"}
+                  />
+                  <Datum
+                    label="חלק מזכות הדרך"
+                    value={
+                      sidewalk.share != null
+                        ? `${Math.round(sidewalk.share * 100)}%${
+                            typology ? ` (ייחוס: ${typology.benchmarks.sidewalk})` : ""
+                          }`
+                        : "אין רוחב זכות דרך"
+                    }
+                  />
+                </dl>
+                {sidewalk.status === "partial" ? (
+                  <p className="mt-2 text-[13px] text-ink-soft">
+                    {sidewalk.reason ?? "הסקר כיסה רק חלק מהרחוב. הרוחב מחושב על הקטע שנסקר בלבד."}
+                  </p>
+                ) : null}
+              </>
+            )}
+            <p className="mt-2 border-t border-line pt-2 text-[13px] text-ink-faint">
+              מקור: {sidewalk.source ?? "סקר המדרכות העירוני, 08.2021"}. רוחב כולל, לא מעבר נקי.
+            </p>
+          </Card>
+        </Section>
+        </div>
       ) : null}
 
       <Section
